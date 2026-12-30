@@ -4,6 +4,7 @@ import {
   ID_PREFIX,
   DEFAULT_REFERENSI_PILIHAN,
   DEFAULT_PENGATURAN,
+  VERIFIED_SEED_WILAYAH,
 } from './schema.js';
 
 let cachedSheetsClient = null;
@@ -307,6 +308,18 @@ export async function ensureSpreadsheetStructure() {
       requestBody: { values: rows },
     });
     report.seededPengaturan = rows.length;
+  }
+
+  // Seed Referensi_Wilayah (22 Kecamatan, 34 Puskesmas, 10 Desa SK Dalu Sepuluh) jika masih kosong
+  const wilayahRows = await getAllRows('Referensi_Wilayah');
+  if (wilayahRows.length === 0) {
+    await sheets.spreadsheets.values.append({
+      spreadsheetId,
+      range: 'Referensi_Wilayah!A1',
+      valueInputOption: 'USER_ENTERED',
+      requestBody: { values: VERIFIED_SEED_WILAYAH },
+    });
+    report.seededWilayah = VERIFIED_SEED_WILAYAH.length;
   }
 
   return report;

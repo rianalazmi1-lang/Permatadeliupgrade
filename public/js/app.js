@@ -828,7 +828,7 @@ async function renderMasterWilayah() {
                   Impor Excel
                   <input type="file" id="wil-import-file" accept=".xlsx,.xls,.csv" class="hidden" />
                 </label>
-                <button id="wil-seed-dalu" class="btn btn-outline btn-sm">Muat Desa SK Dalu Sepuluh</button>
+                <button id="wil-seed-dalu" class="btn btn-outline btn-sm">Muat 22 Kec & 34 Puskesmas Deli Serdang</button>
                 <button id="wil-add" class="btn btn-sm">+ Tambah Wilayah</button>
               </div>`
             : ''

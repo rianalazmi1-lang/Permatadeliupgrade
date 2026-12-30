@@ -139,7 +139,7 @@ export default async function handler(req, res) {
         return res.status(200).json({
           ok: true,
           inserted: toInsert.length,
-          message: `Berhasil memuat ${toInsert.length} desa wilayah kerja UPT Puskesmas Dalu Sepuluh sesuai SK.`,
+          message: `Berhasil memuat ${toInsert.length} data wilayah resmi Kab. Deli Serdang (22 Kecamatan, 34 Puskesmas, dan 10 Desa SK Dalu Sepuluh).`,
         });
       }
 

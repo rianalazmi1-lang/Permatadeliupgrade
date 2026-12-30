@@ -503,9 +503,10 @@ export const DEFAULT_PENGATURAN = [
 ];
 
 /**
- * Data wilayah awal yang TERVERIFIKASI dari SK INOVASI PERMATA DELI (Lampiran II)
- * untuk UPT Puskesmas Dalu Sepuluh, Kecamatan Tanjung Morawa.
- * Posyandu dibiarkan kosong agar diisi resmi oleh Admin Dinkes / diimpor via Excel.
+ * Data wilayah awal yang TERVERIFIKASI:
+ * 1. 10 Desa wilayah kerja UPT Puskesmas Dalu Sepuluh dari SK INOVASI PERMATA DELI (Lampiran II)
+ * 2. 22 Kecamatan & 34 Puskesmas resmi Kabupaten Deli Serdang (Dinas Kesehatan Kab. Deli Serdang)
+ * Desa/Kelurahan untuk 33 Puskesmas lainnya dan Posyandu dibiarkan kosong agar diisi/diimpor resmi oleh Admin Dinkes.
  */
 export const VERIFIED_SEED_WILAYAH = [
   ['WIL-0001', 'Deli Serdang', 'Tanjung Morawa', 'UPT Puskesmas Dalu Sepuluh', 'Bangun Sari', '', '', 'Aktif'],
@@ -518,4 +519,37 @@ export const VERIFIED_SEED_WILAYAH = [
   ['WIL-0008', 'Deli Serdang', 'Tanjung Morawa', 'UPT Puskesmas Dalu Sepuluh', 'Wonosari', '', '', 'Aktif'],
   ['WIL-0009', 'Deli Serdang', 'Tanjung Morawa', 'UPT Puskesmas Dalu Sepuluh', 'Perdamean', '', '', 'Aktif'],
   ['WIL-0010', 'Deli Serdang', 'Tanjung Morawa', 'UPT Puskesmas Dalu Sepuluh', 'Penara', '', '', 'Aktif'],
+  ['WIL-0011', 'Deli Serdang', 'Bangun Purba', 'UPT Puskesmas Sialang', '', '', '', 'Aktif'],
+  ['WIL-0012', 'Deli Serdang', 'Batang Kuis', 'UPT Puskesmas Batang Kuis', '', '', '', 'Aktif'],
+  ['WIL-0013', 'Deli Serdang', 'Beringin', 'UPT Puskesmas Karang Anyer', '', '', '', 'Aktif'],
+  ['WIL-0014', 'Deli Serdang', 'Beringin', 'UPT Puskesmas Aras Kabu', '', '', '', 'Aktif'],
+  ['WIL-0015', 'Deli Serdang', 'Biru-Biru', 'UPT Puskesmas Biru-Biru', '', '', '', 'Aktif'],
+  ['WIL-0016', 'Deli Serdang', 'Deli Tua', 'UPT Puskesmas Deli Tua', '', '', '', 'Aktif'],
+  ['WIL-0017', 'Deli Serdang', 'Galang', 'UPT Puskesmas Galang', '', '', '', 'Aktif'],
+  ['WIL-0018', 'Deli Serdang', 'Galang', 'UPT Puskesmas Petumbukan', '', '', '', 'Aktif'],
+  ['WIL-0019', 'Deli Serdang', 'Gunung Meriah', 'UPT Puskesmas Gunung Meriah', '', '', '', 'Aktif'],
+  ['WIL-0020', 'Deli Serdang', 'Hamparan Perak', 'UPT Puskesmas Hamparan Perak', '', '', '', 'Aktif'],
+  ['WIL-0021', 'Deli Serdang', 'Hamparan Perak', 'UPT Puskesmas Kota Datar', '', '', '', 'Aktif'],
+  ['WIL-0022', 'Deli Serdang', 'Kutalimbaru', 'UPT Puskesmas Kutalimbaru', '', '', '', 'Aktif'],
+  ['WIL-0023', 'Deli Serdang', 'Labuhan Deli', 'UPT Puskesmas Labuhan Deli', '', '', '', 'Aktif'],
+  ['WIL-0024', 'Deli Serdang', 'Labuhan Deli', 'UPT Puskesmas Pematang Johar', '', '', '', 'Aktif'],
+  ['WIL-0025', 'Deli Serdang', 'Lubuk Pakam', 'UPT Puskesmas Lubuk Pakam', '', '', '', 'Aktif'],
+  ['WIL-0026', 'Deli Serdang', 'Lubuk Pakam', 'UPT Puskesmas Pagar Jati', '', '', '', 'Aktif'],
+  ['WIL-0027', 'Deli Serdang', 'Namorambe', 'UPT Puskesmas Namorambe', '', '', '', 'Aktif'],
+  ['WIL-0028', 'Deli Serdang', 'Pagar Merbau', 'UPT Puskesmas Pagar Merbau', '', '', '', 'Aktif'],
+  ['WIL-0029', 'Deli Serdang', 'Pancur Batu', 'UPT Puskesmas Tuntungan', '', '', '', 'Aktif'],
+  ['WIL-0030', 'Deli Serdang', 'Pancur Batu', 'UPT Puskesmas Gunung Tinggi', '', '', '', 'Aktif'],
+  ['WIL-0031', 'Deli Serdang', 'Pantai Labu', 'UPT Puskesmas Pantai Labu', '', '', '', 'Aktif'],
+  ['WIL-0032', 'Deli Serdang', 'Patumbak', 'UPT Puskesmas Patumbak', '', '', '', 'Aktif'],
+  ['WIL-0033', 'Deli Serdang', 'Percut Sei Tuan', 'UPT Puskesmas Kenangan', '', '', '', 'Aktif'],
+  ['WIL-0034', 'Deli Serdang', 'Percut Sei Tuan', 'UPT Puskesmas Bandar Khalipah', '', '', '', 'Aktif'],
+  ['WIL-0035', 'Deli Serdang', 'Percut Sei Tuan', 'UPT Puskesmas Tanjung Rejo', '', '', '', 'Aktif'],
+  ['WIL-0036', 'Deli Serdang', 'Sibolangit', 'UPT Puskesmas Sibolangit', '', '', '', 'Aktif'],
+  ['WIL-0037', 'Deli Serdang', 'Sibolangit', 'UPT Puskesmas Bandar Baru', '', '', '', 'Aktif'],
+  ['WIL-0038', 'Deli Serdang', 'Sinembah Tanjung Muda Hilir', 'UPT Puskesmas Talun Kenas', '', '', '', 'Aktif'],
+  ['WIL-0039', 'Deli Serdang', 'Sinembah Tanjung Muda Hulu', 'UPT Puskesmas Tiga Juhar', '', '', '', 'Aktif'],
+  ['WIL-0040', 'Deli Serdang', 'Sunggal', 'UPT Puskesmas Sei Mencirim', '', '', '', 'Aktif'],
+  ['WIL-0041', 'Deli Serdang', 'Sunggal', 'UPT Puskesmas Mulyorejo', '', '', '', 'Aktif'],
+  ['WIL-0042', 'Deli Serdang', 'Sunggal', 'UPT Puskesmas Sei Semayang', '', '', '', 'Aktif'],
+  ['WIL-0043', 'Deli Serdang', 'Tanjung Morawa', 'UPT Puskesmas Tanjung Morawa', '', '', '', 'Aktif'],
 ];
