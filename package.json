@@ -1,0 +1,18 @@
+{
+  "name": "permata-deli",
+  "version": "1.0.0",
+  "description": "Aplikasi PERMATA DELI (Pendataan dan Pemantauan Keluarga Deli Serdang) - Dinas Kesehatan Kabupaten Deli Serdang",
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev-server.mjs",
+    "init-db": "node scripts/init-spreadsheet.mjs"
+  },
+  "dependencies": {
+    "google-auth-library": "^9.15.1",
+    "googleapis": "^144.0.0",
+    "jose": "^5.9.6"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
