@@ -1,8 +1,24 @@
+import crypto from 'node:crypto';
 import { OAuth2Client } from 'google-auth-library';
 import { SignJWT, jwtVerify } from 'jose';
 import { getAllRows, appendRow, updateRowById, generateId, nowISO, writeActivityLog } from './sheets.js';
 
 const COOKIE_NAME = 'permata_deli_session';
+
+export function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(String(password), salt, 64).toString('hex');
+  return `${salt}:${derived}`;
+}
+
+export function verifyPassword(password, storedHash) {
+  if (!storedHash || !storedHash.includes(':')) return false;
+  const [salt, keyHex] = storedHash.split(':');
+  const keyBuf = Buffer.from(keyHex, 'hex');
+  const derivedBuf = crypto.scryptSync(String(password), salt, 64);
+  if (keyBuf.length !== derivedBuf.length) return false;
+  return crypto.timingSafeEqual(keyBuf, derivedBuf);
+}
 
 function getSessionSecret() {
   const secret = process.env.SESSION_SECRET || 'dev-fallback-secret-ganti-di-vercel-32chars';
@@ -101,6 +117,66 @@ export async function authenticateGoogleUser(idToken) {
   };
 
   await writeActivityLog(sessionUser, 'LOGIN', 'Autentikasi', sessionUser.id, 'Login Google berhasil');
+  return sessionUser;
+}
+
+export async function authenticateLocalUser(usernameOrEmail, password) {
+  const identifier = String(usernameOrEmail || '').toLowerCase().trim();
+  const pwd = String(password || '');
+  if (!identifier || !pwd) {
+    const err = new Error('Username/Email dan Password wajib diisi.');
+    err.statusCode = 400;
+    throw err;
+  }
+
+  const users = await getAllRows('Pengguna');
+  const userRecord = users.find(
+    (u) =>
+      (u.Username || '').toLowerCase().trim() === identifier ||
+      (u.Email_Google || '').toLowerCase().trim() === identifier
+  );
+
+  if (!userRecord || !userRecord.Password_Hash) {
+    const err = new Error('Username atau Password salah.');
+    err.statusCode = 401;
+    throw err;
+  }
+
+  if (!verifyPassword(pwd, userRecord.Password_Hash)) {
+    const err = new Error('Username atau Password salah.');
+    err.statusCode = 401;
+    throw err;
+  }
+
+  if ((userRecord.Status_Aktif || '').toLowerCase() !== 'aktif') {
+    const err = new Error('Akun Anda sedang dinonaktifkan. Hubungi Admin Dinkes.');
+    err.statusCode = 403;
+    throw err;
+  }
+
+  try {
+    await updateRowById('Pengguna', 'ID_Pengguna', userRecord.ID_Pengguna, {
+      Terakhir_Login: nowISO(),
+    });
+  } catch (e) {
+    console.error('Gagal update Terakhir_Login:', e.message);
+  }
+
+  const sessionUser = {
+    id: userRecord.ID_Pengguna,
+    email: userRecord.Email_Google || userRecord.Username,
+    username: userRecord.Username || '',
+    nama: userRecord.Nama_Lengkap || userRecord.Username,
+    picture: '',
+    role: userRecord.Role,
+    idWilayah: userRecord.ID_Wilayah_Tugas || '',
+    kecamatan: userRecord.Kecamatan || '',
+    puskesmas: userRecord.Puskesmas || '',
+    desa: userRecord.Desa_Kelurahan || '',
+    posyandu: userRecord.Posyandu || '',
+  };
+
+  await writeActivityLog(sessionUser, 'LOGIN', 'Autentikasi', sessionUser.id, 'Login Username/Password berhasil');
   return sessionUser;
 }
 

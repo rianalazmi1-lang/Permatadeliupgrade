@@ -12,6 +12,8 @@ export const SPREADSHEET_TITLE = 'DATABASE PERMATA DELI - DINKES DELI SERDANG';
 export const SHEETS = {
   Pengguna: [
     'ID_Pengguna',
+    'Username',
+    'Password_Hash',
     'Email_Google',
     'Nama_Lengkap',
     'Role', // ADMIN_DINKES | ADMIN_PUSKESMAS | KADER_POSYANDU

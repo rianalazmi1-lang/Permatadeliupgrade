@@ -22,9 +22,21 @@
         <small>Pendekatan Efektif Rumah Masyarakat Agar Terlayani Aktif Menuju Kabupaten Deli Serdang Sehat</small>
       </p>
       <div id="login-alert" class="alert alert-error hidden"></div>
+      <form id="local-login-form" style="text-align:left;margin-bottom:16px;">
+        <div class="form-field" style="margin-bottom:10px;">
+          <label for="login-username">Username atau Email</label>
+          <input id="login-username" name="username" type="text" placeholder="Masukkan username atau email" required />
+        </div>
+        <div class="form-field" style="margin-bottom:14px;">
+          <label for="login-password">Password</label>
+          <input id="login-password" name="password" type="password" placeholder="Masukkan password" required />
+        </div>
+        <button type="submit" class="btn btn-full">Masuk</button>
+      </form>
+      <div style="font-size:12px;color:#64748b;margin:10px 0;">— atau masuk dengan Google —</div>
       <div id="google-signin-container" class="google-btn-wrap"></div>
       <div id="login-config-note" class="login-note">
-        Gunakan akun Google yang telah didaftarkan oleh Admin Dinas Kesehatan.
+        Gunakan Username/Password atau akun Google yang telah didaftarkan oleh Admin Dinas Kesehatan.
       </div>
     </div>
   </div>

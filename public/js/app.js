@@ -1,5 +1,5 @@
 import { apiFetch, showGlobalAlert } from './api.js';
-import { checkSession, logoutSession, initGoogleSignIn } from './auth.js';
+import { checkSession, loginWithCredentials, logoutSession, initGoogleSignIn } from './auth.js';
 import {
   exportToExcel,
   exportToPdf,
@@ -970,7 +970,7 @@ async function renderMasterWilayah() {
 async function renderManajemenPengguna() {
   document.getElementById('page-title').textContent = 'Manajemen Pengguna';
   document.getElementById('page-subtitle').textContent =
-    'Pengaturan akun Google Sign-In dan hak akses wilayah (tanpa menyimpan password)';
+    'Pengaturan akun Username/Password (hash aman di Google Sheets) & Google Sign-In serta hak akses wilayah';
 
   const main = document.getElementById('main-content');
   main.innerHTML = `
@@ -984,16 +984,18 @@ async function renderManajemenPengguna() {
           <thead>
             <tr>
               <th>ID</th>
+              <th>Username</th>
               <th>Email Google</th>
               <th>Nama Lengkap</th>
               <th>Role</th>
               <th>Puskesmas</th>
               <th>Desa / Posyandu</th>
+              <th>Password</th>
               <th>Status</th>
               <th>Aksi</th>
             </tr>
           </thead>
-          <tbody id="usr-tbody"><tr><td colspan="8">Memuat pengguna...</td></tr></tbody>
+          <tbody id="usr-tbody"><tr><td colspan="10">Memuat pengguna...</td></tr></tbody>
         </table>
       </div>
     </div>
@@ -1009,11 +1011,13 @@ async function renderManajemenPengguna() {
         .map(
           (u) => `<tr>
             <td>${esc(u.ID_Pengguna)}</td>
-            <td>${esc(u.Email_Google)}</td>
+            <td>${esc(u.Username || '-')}</td>
+            <td>${esc(u.Email_Google || '-')}</td>
             <td>${esc(u.Nama_Lengkap)}</td>
             <td><span class="badge badge-hijau">${esc(u.Role)}</span></td>
             <td>${esc(u.Puskesmas || '-')}</td>
             <td>${esc(u.Desa_Kelurahan || '-')} / ${esc(u.Posyandu || '-')}</td>
+            <td>${u.Has_Password ? 'Tersimpan (Hash)' : 'Belum diatur'}</td>
             <td>${esc(u.Status_Aktif)}</td>
             <td>
               <button class="btn btn-outline btn-sm usr-edit" data-id="${esc(u.ID_Pengguna)}">Ubah</button>
@@ -1044,9 +1048,11 @@ async function renderManajemenPengguna() {
 
   const openUserForm = (u = null) => {
     openModal(
-      u ? `Ubah Pengguna (${u.Email_Google})` : 'Tambah Pengguna Baru',
+      u ? `Ubah Pengguna (${u.Username || u.Email_Google})` : 'Tambah Pengguna Baru',
       `<form id="usr-form" class="form-grid">
-        <div class="form-field"><label>Email Google *</label><input type="email" name="Email_Google" value="${esc(u?.Email_Google || '')}" required /></div>
+        <div class="form-field"><label>Username (untuk login langsung)</label><input name="Username" value="${esc(u?.Username || '')}" placeholder="contoh: kader_bangunsari" /></div>
+        <div class="form-field"><label>Password ${u ? '(kosongkan jika tidak diubah)' : '(min. 6 karakter)'}</label><input type="password" name="Password" placeholder="${u ? 'Biarkan kosong jika tetap' : 'Minimal 6 karakter'}" /></div>
+        <div class="form-field"><label>Email Google (opsional jika pakai Username)</label><input type="email" name="Email_Google" value="${esc(u?.Email_Google || '')}" /></div>
         <div class="form-field"><label>Nama Lengkap *</label><input name="Nama_Lengkap" value="${esc(u?.Nama_Lengkap || '')}" required /></div>
         <div class="form-field">
           <label>Role Hak Akses *</label>
@@ -1221,6 +1227,24 @@ async function bootstrap() {
     await logoutSession();
     window.location.reload();
   });
+
+  const localForm = document.getElementById('local-login-form');
+  if (localForm) {
+    localForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const alertEl = document.getElementById('login-alert');
+      alertEl.classList.add('hidden');
+      const username = document.getElementById('login-username').value.trim();
+      const password = document.getElementById('login-password').value;
+      try {
+        const res = await loginWithCredentials(username, password);
+        await enterApp(res.user);
+      } catch (err) {
+        alertEl.textContent = err.message;
+        alertEl.classList.remove('hidden');
+      }
+    });
+  }
 
   try {
     const session = await checkSession();

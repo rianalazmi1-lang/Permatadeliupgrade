@@ -270,7 +270,9 @@ export async function ensureSpreadsheetStructure() {
       range: `${sheetName}!A1:${lastCol}1`,
     });
     const firstRow = (res.data.values && res.data.values[0]) || [];
-    if (firstRow.length === 0) {
+    const needsHeaderUpdate =
+      firstRow.length === 0 || headers.some((h) => !firstRow.includes(h));
+    if (needsHeaderUpdate) {
       await sheets.spreadsheets.values.update({
         spreadsheetId,
         range: `${sheetName}!A1:${lastCol}1`,

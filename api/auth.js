@@ -1,5 +1,6 @@
 import {
   authenticateGoogleUser,
+  authenticateLocalUser,
   createSessionToken,
   setSessionCookie,
   clearSessionCookie,
@@ -20,11 +21,20 @@ export default async function handler(req, res) {
     }
 
     if (req.method === 'POST') {
-      const { credential } = req.body || {};
-      if (!credential) {
-        return res.status(400).json({ ok: false, error: 'Token Google Sign-In tidak ditemukan.' });
+      const { credential, username, password } = req.body || {};
+      let user = null;
+
+      if (username && password) {
+        user = await authenticateLocalUser(username, password);
+      } else if (credential) {
+        user = await authenticateGoogleUser(credential);
+      } else {
+        return res.status(400).json({
+          ok: false,
+          error: 'Masukkan Username & Password atau login menggunakan Google Sign-In.',
+        });
       }
-      const user = await authenticateGoogleUser(credential);
+
       const token = await createSessionToken(user);
       setSessionCookie(res, token);
       return res.status(200).json({ ok: true, user });

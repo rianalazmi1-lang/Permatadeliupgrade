@@ -4,6 +4,13 @@ export async function checkSession() {
   return apiFetch('/api/auth', { method: 'GET' });
 }
 
+export async function loginWithCredentials(username, password) {
+  return apiFetch('/api/auth', {
+    method: 'POST',
+    body: JSON.stringify({ username, password }),
+  });
+}
+
 export async function logoutSession() {
   return apiFetch('/api/auth', { method: 'DELETE' });
 }

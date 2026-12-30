@@ -7,7 +7,7 @@ import {
   nowISO,
   writeActivityLog,
 } from './_lib/sheets.js';
-import { requireAuth, sendError } from './_lib/auth.js';
+import { requireAuth, hashPassword, sendError } from './_lib/auth.js';
 import { sanitizeStr } from './_lib/validators.js';
 
 const VALID_ROLES = ['ADMIN_DINKES', 'ADMIN_PUSKESMAS', 'KADER_POSYANDU'];
@@ -19,17 +19,42 @@ export default async function handler(req, res) {
 
     if (req.method === 'GET') {
       const rows = await getAllRows('Pengguna');
-      return res.status(200).json({ ok: true, data: rows });
+      const safeRows = rows.map((r) => {
+        const copy = { ...r, Has_Password: Boolean(r.Password_Hash) };
+        delete copy.Password_Hash;
+        return copy;
+      });
+      return res.status(200).json({ ok: true, data: safeRows });
     }
 
     if (req.method === 'POST') {
       const body = req.body || {};
+      const username = sanitizeStr(body.Username).toLowerCase();
+      const password = sanitizeStr(body.Password);
       const email = sanitizeStr(body.Email_Google).toLowerCase();
       const nama = sanitizeStr(body.Nama_Lengkap);
       const role = sanitizeStr(body.Role);
 
-      if (!email || !email.includes('@')) {
-        return res.status(400).json({ ok: false, error: 'Email Google yang valid wajib diisi.' });
+      if (!username && !email) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Minimal salah satu dari Username atau Email Google wajib diisi.',
+        });
+      }
+      if (username && !password) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Password wajib diisi jika membuat akun dengan Username.',
+        });
+      }
+      if (password && password.length < 6) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Password minimal 6 karakter.',
+        });
+      }
+      if (email && !email.includes('@')) {
+        return res.status(400).json({ ok: false, error: 'Format Email Google tidak valid.' });
       }
       if (!nama) {
         return res.status(400).json({ ok: false, error: 'Nama lengkap wajib diisi.' });
@@ -49,16 +74,29 @@ export default async function handler(req, res) {
       }
 
       const existing = await getAllRows('Pengguna');
-      const dup = existing.find((u) => sanitizeStr(u.Email_Google).toLowerCase() === email);
-      if (dup) {
-        return res.status(409).json({
-          ok: false,
-          error: `Email ${email} sudah terdaftar (${dup.ID_Pengguna}).`,
-        });
+      if (email) {
+        const dupEmail = existing.find((u) => sanitizeStr(u.Email_Google).toLowerCase() === email);
+        if (dupEmail) {
+          return res.status(409).json({
+            ok: false,
+            error: `Email ${email} sudah terdaftar (${dupEmail.ID_Pengguna}).`,
+          });
+        }
+      }
+      if (username) {
+        const dupUser = existing.find((u) => sanitizeStr(u.Username).toLowerCase() === username);
+        if (dupUser) {
+          return res.status(409).json({
+            ok: false,
+            error: `Username "${username}" sudah terdaftar (${dupUser.ID_Pengguna}).`,
+          });
+        }
       }
 
       const newUser = {
         ID_Pengguna: generateId('Pengguna'),
+        Username: username,
+        Password_Hash: password ? hashPassword(password) : '',
         Email_Google: email,
         Nama_Lengkap: nama,
         Role: role,
@@ -73,8 +111,10 @@ export default async function handler(req, res) {
       };
 
       await appendRow('Pengguna', newUser);
-      await writeActivityLog(user, 'CREATE', 'Pengguna', newUser.ID_Pengguna, `Tambah ${email} (${role})`);
-      return res.status(201).json({ ok: true, data: newUser });
+      await writeActivityLog(user, 'CREATE', 'Pengguna', newUser.ID_Pengguna, `Tambah ${username || email} (${role})`);
+      const safeOut = { ...newUser, Has_Password: Boolean(newUser.Password_Hash) };
+      delete safeOut.Password_Hash;
+      return res.status(201).json({ ok: true, data: safeOut });
     }
 
     if (req.method === 'PUT') {
@@ -87,7 +127,13 @@ export default async function handler(req, res) {
         return res.status(400).json({ ok: false, error: 'Role pengguna tidak valid.' });
       }
 
-      const updated = await updateRowById('Pengguna', 'ID_Pengguna', id, {
+      const newPassword = sanitizeStr(body.Password);
+      if (newPassword && newPassword.length < 6) {
+        return res.status(400).json({ ok: false, error: 'Password minimal 6 karakter.' });
+      }
+
+      const updates = {
+        Username: sanitizeStr(body.Username).toLowerCase(),
         Email_Google: sanitizeStr(body.Email_Google).toLowerCase(),
         Nama_Lengkap: sanitizeStr(body.Nama_Lengkap),
         Role: role,
@@ -97,10 +143,17 @@ export default async function handler(req, res) {
         Desa_Kelurahan: role === 'ADMIN_DINKES' ? 'SEMUA' : sanitizeStr(body.Desa_Kelurahan),
         Posyandu: role === 'ADMIN_DINKES' ? 'SEMUA' : sanitizeStr(body.Posyandu),
         Status_Aktif: sanitizeStr(body.Status_Aktif) || 'Aktif',
-      });
+      };
+      if (newPassword) {
+        updates.Password_Hash = hashPassword(newPassword);
+      }
 
-      await writeActivityLog(user, 'UPDATE', 'Pengguna', id, `Ubah pengguna ${updated.Email_Google}`);
-      return res.status(200).json({ ok: true, data: updated });
+      const updated = await updateRowById('Pengguna', 'ID_Pengguna', id, updates);
+
+      await writeActivityLog(user, 'UPDATE', 'Pengguna', id, `Ubah pengguna ${updated.Username || updated.Email_Google}`);
+      const safeOut = { ...updated, Has_Password: Boolean(updated.Password_Hash) };
+      delete safeOut.Password_Hash;
+      return res.status(200).json({ ok: true, data: safeOut });
     }
 
     if (req.method === 'DELETE') {
