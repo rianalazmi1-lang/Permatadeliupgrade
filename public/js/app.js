@@ -44,6 +44,15 @@ function esc(str) {
     .replace(/"/g, '&quot;');
 }
 
+function formatCellValue(key, val) {
+  const str = String(val ?? '-');
+  if (/tanggal|tgl/i.test(key) && /^\d{4}-\d{2}-\d{2}/.test(str)) {
+    const [y, m, d] = str.slice(0, 10).split('-');
+    return `${d}-${m}-${y}`;
+  }
+  return str;
+}
+
 function uniqueSorted(arr) {
   return [...new Set(arr.map((v) => String(v || '').trim()).filter(Boolean))].sort((a, b) =>
     a.localeCompare(b, 'id')
@@ -409,7 +418,7 @@ async function renderCrudModule(sheetName) {
         const idVal = r[cfg.idField];
         const cells = cfg.columns
           .map((c) => {
-            const val = r[c.key] || '-';
+            const val = formatCellValue(c.key, r[c.key] || '-');
             if (c.badge) {
               const cls =
                 val === 'Merah' ? 'badge-merah' : val === 'Kuning' ? 'badge-kuning' : 'badge-hijau';

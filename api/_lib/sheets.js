@@ -85,6 +85,13 @@ export function nowISO() {
   return new Date().toISOString();
 }
 
+function serialToIsoDate(serialStr) {
+  const num = Number(serialStr);
+  if (!Number.isInteger(num) || num < 10000 || num > 80000) return serialStr;
+  const ms = Date.UTC(1899, 11, 30) + num * 86400000;
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
 function parseSheetValues(sheetName, values) {
   const headers = SHEETS[sheetName];
   if (!values || values.length <= 1) {
@@ -102,7 +109,11 @@ function parseSheetValues(sheetName, values) {
     headers.forEach((h, idx) => {
       const colPos = actualHeaders.indexOf(h);
       const raw = colPos >= 0 ? rowValues[colPos] : rowValues[idx];
-      obj[h] = raw !== undefined && raw !== null ? String(raw) : '';
+      let val = raw !== undefined && raw !== null ? String(raw) : '';
+      if (val && /tanggal|tgl/i.test(h) && /^\d{5}$/.test(val.trim())) {
+        val = serialToIsoDate(val.trim());
+      }
+      obj[h] = val;
     });
     rows.push(obj);
   }
