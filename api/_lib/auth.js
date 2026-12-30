@@ -1,7 +1,15 @@
 import crypto from 'node:crypto';
 import { OAuth2Client } from 'google-auth-library';
 import { SignJWT, jwtVerify } from 'jose';
-import { getAllRows, appendRow, updateRowById, generateId, nowISO, writeActivityLog } from './sheets.js';
+import {
+  getAllRows,
+  appendRow,
+  updateRowById,
+  ensureSpreadsheetStructure,
+  generateId,
+  nowISO,
+  writeActivityLog,
+} from './sheets.js';
 
 const COOKIE_NAME = 'permata_deli_session';
 
@@ -52,7 +60,17 @@ export async function verifyGoogleCredential(idToken) {
 
 export async function authenticateGoogleUser(idToken) {
   const googleUser = await verifyGoogleCredential(idToken);
-  let users = await getAllRows('Pengguna');
+  let users;
+  try {
+    users = await getAllRows('Pengguna');
+  } catch (err) {
+    if (String(err.message || '').includes('Unable to parse range')) {
+      await ensureSpreadsheetStructure();
+      users = await getAllRows('Pengguna');
+    } else {
+      throw err;
+    }
+  }
 
   // Bootstrap admin pertama jika sheet Pengguna masih kosong dan INITIAL_ADMIN_EMAIL cocok
   const initialAdmin = (process.env.INITIAL_ADMIN_EMAIL || '').toLowerCase().trim();
@@ -129,7 +147,17 @@ export async function authenticateLocalUser(usernameOrEmail, password) {
     throw err;
   }
 
-  let users = await getAllRows('Pengguna');
+  let users;
+  try {
+    users = await getAllRows('Pengguna');
+  } catch (err) {
+    if (String(err.message || '').includes('Unable to parse range')) {
+      await ensureSpreadsheetStructure();
+      users = await getAllRows('Pengguna');
+    } else {
+      throw err;
+    }
+  }
 
   // Bootstrap Admin Dinkes pertama jika sheet Pengguna masih kosong
   const initUser = (process.env.INITIAL_ADMIN_USERNAME || 'admin').toLowerCase().trim();
