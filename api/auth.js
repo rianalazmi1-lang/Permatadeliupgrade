@@ -11,30 +11,23 @@ import {
 export default async function handler(req, res) {
   try {
     if (req.method === 'GET') {
-      const googleClientId = process.env.GOOGLE_CLIENT_ID || '';
       try {
         const user = await requireAuth(req);
-        return res.status(200).json({ ok: true, authenticated: true, user, googleClientId });
+        return res.status(200).json({ ok: true, authenticated: true, user });
       } catch {
-        return res.status(200).json({ ok: true, authenticated: false, user: null, googleClientId });
+        return res.status(200).json({ ok: true, authenticated: false, user: null });
       }
     }
 
     if (req.method === 'POST') {
-      const { credential, username, password } = req.body || {};
-      let user = null;
-
-      if (username && password) {
-        user = await authenticateLocalUser(username, password);
-      } else if (credential) {
-        user = await authenticateGoogleUser(credential);
-      } else {
+      const { username, password } = req.body || {};
+      if (!username || !password) {
         return res.status(400).json({
           ok: false,
-          error: 'Masukkan Username & Password atau login menggunakan Google Sign-In.',
+          error: 'Username dan Password wajib diisi.',
         });
       }
-
+      const user = await authenticateLocalUser(username, password);
       const token = await createSessionToken(user);
       setSessionCookie(res, token);
       return res.status(200).json({ ok: true, user });

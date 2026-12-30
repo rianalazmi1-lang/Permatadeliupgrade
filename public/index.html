@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>PERMATA DELI — Dinas Kesehatan Kabupaten Deli Serdang</title>
   <link rel="stylesheet" href="/css/styles.css" />
-  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js" defer></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js" defer></script>
@@ -22,10 +21,10 @@
         <small>Pendekatan Efektif Rumah Masyarakat Agar Terlayani Aktif Menuju Kabupaten Deli Serdang Sehat</small>
       </p>
       <div id="login-alert" class="alert alert-error hidden"></div>
-      <form id="local-login-form" style="text-align:left;margin-bottom:16px;">
+      <form id="local-login-form" style="text-align:left;margin-bottom:14px;">
         <div class="form-field" style="margin-bottom:10px;">
-          <label for="login-username">Username atau Email</label>
-          <input id="login-username" name="username" type="text" placeholder="Masukkan username atau email" required />
+          <label for="login-username">Username</label>
+          <input id="login-username" name="username" type="text" placeholder="Masukkan username" required />
         </div>
         <div class="form-field" style="margin-bottom:14px;">
           <label for="login-password">Password</label>
@@ -33,10 +32,8 @@
         </div>
         <button type="submit" class="btn btn-full">Masuk</button>
       </form>
-      <div style="font-size:12px;color:#64748b;margin:10px 0;">— atau masuk dengan Google —</div>
-      <div id="google-signin-container" class="google-btn-wrap"></div>
       <div id="login-config-note" class="login-note">
-        Gunakan Username/Password atau akun Google yang telah didaftarkan oleh Admin Dinas Kesehatan.
+        Masukkan Username dan Password yang dibuat oleh Admin Dinas Kesehatan.
       </div>
     </div>
   </div>

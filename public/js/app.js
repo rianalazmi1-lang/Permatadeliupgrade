@@ -1250,16 +1250,6 @@ async function bootstrap() {
     const session = await checkSession();
     if (session.authenticated && session.user) {
       await enterApp(session.user);
-    } else {
-      initGoogleSignIn(
-        session.googleClientId,
-        (user) => enterApp(user),
-        (msg) => {
-          const el = document.getElementById('login-alert');
-          el.textContent = msg;
-          el.classList.remove('hidden');
-        }
-      );
     }
   } catch (err) {
     const el = document.getElementById('login-alert');

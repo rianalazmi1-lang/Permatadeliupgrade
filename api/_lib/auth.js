@@ -129,7 +129,32 @@ export async function authenticateLocalUser(usernameOrEmail, password) {
     throw err;
   }
 
-  const users = await getAllRows('Pengguna');
+  let users = await getAllRows('Pengguna');
+
+  // Bootstrap Admin Dinkes pertama jika sheet Pengguna masih kosong
+  const initUser = (process.env.INITIAL_ADMIN_USERNAME || 'admin').toLowerCase().trim();
+  const initPass = process.env.INITIAL_ADMIN_PASSWORD || '';
+  if (users.length === 0 && initPass && identifier === initUser && pwd === initPass) {
+    const newAdmin = {
+      ID_Pengguna: generateId('Pengguna'),
+      Username: initUser,
+      Password_Hash: hashPassword(initPass),
+      Email_Google: process.env.INITIAL_ADMIN_EMAIL || '',
+      Nama_Lengkap: 'Admin Dinkes Deli Serdang',
+      Role: 'ADMIN_DINKES',
+      ID_Wilayah_Tugas: 'ALL',
+      Kecamatan: 'SEMUA',
+      Puskesmas: 'SEMUA',
+      Desa_Kelurahan: 'SEMUA',
+      Posyandu: 'SEMUA',
+      Status_Aktif: 'Aktif',
+      Terakhir_Login: nowISO(),
+      Created_At: nowISO(),
+    };
+    await appendRow('Pengguna', newAdmin);
+    users = [newAdmin];
+  }
+
   const userRecord = users.find(
     (u) =>
       (u.Username || '').toLowerCase().trim() === identifier ||
