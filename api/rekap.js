@@ -1,4 +1,4 @@
-import { getAllRows } from './_lib/sheets.js';
+import { getAllRowsBatch } from './_lib/sheets.js';
 import { requireAuth, isRecordAllowedForUser, sendError } from './_lib/auth.js';
 import { sanitizeStr } from './_lib/validators.js';
 
@@ -26,31 +26,30 @@ export default async function handler(req, res) {
     const startDate = sanitizeStr(req.query?.startDate);
     const endDate = sanitizeStr(req.query?.endDate);
 
-    const [
-      keluargaAll,
-      anggotaAll,
-      bumilAll,
-      bufasAll,
-      balitaAll,
-      remajaAll,
-      produktifAll,
-      lansiaAll,
-      tbcAll,
-      kunjunganAll,
-      tindakLanjutAll,
-    ] = await Promise.all([
-      getAllRows('Data_Keluarga'),
-      getAllRows('Data_Anggota'),
-      getAllRows('Data_Ibu_Hamil'),
-      getAllRows('Data_Ibu_Bersalin_Nifas'),
-      getAllRows('Data_Bayi_Balita'),
-      getAllRows('Data_Remaja'),
-      getAllRows('Data_Produktif'),
-      getAllRows('Data_Lansia'),
-      getAllRows('Data_TBC'),
-      getAllRows('Data_Kunjungan'),
-      getAllRows('Data_Tindak_Lanjut'),
+    const batch = await getAllRowsBatch([
+      'Data_Keluarga',
+      'Data_Anggota',
+      'Data_Ibu_Hamil',
+      'Data_Ibu_Bersalin_Nifas',
+      'Data_Bayi_Balita',
+      'Data_Remaja',
+      'Data_Produktif',
+      'Data_Lansia',
+      'Data_TBC',
+      'Data_Kunjungan',
+      'Data_Tindak_Lanjut',
     ]);
+    const keluargaAll = batch.Data_Keluarga;
+    const anggotaAll = batch.Data_Anggota;
+    const bumilAll = batch.Data_Ibu_Hamil;
+    const bufasAll = batch.Data_Ibu_Bersalin_Nifas;
+    const balitaAll = batch.Data_Bayi_Balita;
+    const remajaAll = batch.Data_Remaja;
+    const produktifAll = batch.Data_Produktif;
+    const lansiaAll = batch.Data_Lansia;
+    const tbcAll = batch.Data_TBC;
+    const kunjunganAll = batch.Data_Kunjungan;
+    const tindakLanjutAll = batch.Data_Tindak_Lanjut;
 
     const filteredKel = keluargaAll.filter((k) => {
       if (!isRecordAllowedForUser(k, user)) return false;

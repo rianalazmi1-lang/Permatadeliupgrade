@@ -10,6 +10,18 @@ import {
 let cachedSheetsClient = null;
 let cachedAuthEmail = null;
 
+// Cache baca per-sheet (TTL 20 detik) untuk mencegah Quota Exceeded (60 req/menit)
+const ROW_CACHE = new Map();
+const CACHE_TTL_MS = 20000;
+
+export function invalidateSheetCache(sheetName = null) {
+  if (sheetName) {
+    ROW_CACHE.delete(sheetName);
+  } else {
+    ROW_CACHE.clear();
+  }
+}
+
 function getCredentials() {
   const email = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
   const rawKey = process.env.GOOGLE_PRIVATE_KEY;
@@ -73,15 +85,46 @@ export function nowISO() {
   return new Date().toISOString();
 }
 
+function parseSheetValues(sheetName, values) {
+  const headers = SHEETS[sheetName];
+  if (!values || values.length <= 1) {
+    return [];
+  }
+
+  const actualHeaders = values[0];
+  const rows = [];
+  for (let i = 1; i < values.length; i++) {
+    const rowValues = values[i];
+    if (!rowValues || rowValues.every((v) => v === '' || v === null || v === undefined)) {
+      continue;
+    }
+    const obj = { _rowNumber: i + 1 };
+    headers.forEach((h, idx) => {
+      const colPos = actualHeaders.indexOf(h);
+      const raw = colPos >= 0 ? rowValues[colPos] : rowValues[idx];
+      obj[h] = raw !== undefined && raw !== null ? String(raw) : '';
+    });
+    rows.push(obj);
+  }
+  return rows;
+}
+
 /**
- * Mengambil seluruh baris pada suatu sheet sebagai array of objects,
- * sekaligus menyimpan _rowNumber (1-based index di Google Sheets).
+ * Mengambil seluruh baris pada suatu sheet sebagai array of objects (dengan cache 20 detik).
  */
-export async function getAllRows(sheetName) {
+export async function getAllRows(sheetName, forceRefresh = false) {
   const headers = SHEETS[sheetName];
   if (!headers) {
     throw new Error(`Sheet tidak dikenal: ${sheetName}`);
   }
+
+  if (!forceRefresh) {
+    const cached = ROW_CACHE.get(sheetName);
+    if (cached && Date.now() - cached.ts < CACHE_TTL_MS) {
+      return cached.data;
+    }
+  }
+
   const { sheets, spreadsheetId } = getSheetsClient();
   const lastCol = colIndexToLetter(headers.length - 1);
   const range = `${sheetName}!A1:${lastCol}`;
@@ -93,30 +136,60 @@ export async function getAllRows(sheetName) {
       valueRenderOption: 'UNFORMATTED_VALUE',
     });
 
-    const values = res.data.values || [];
-    if (values.length <= 1) {
-      return [];
-    }
-
-    const actualHeaders = values[0];
-    const rows = [];
-    for (let i = 1; i < values.length; i++) {
-      const rowValues = values[i];
-      if (!rowValues || rowValues.every((v) => v === '' || v === null || v === undefined)) {
-        continue;
-      }
-      const obj = { _rowNumber: i + 1 };
-      headers.forEach((h, idx) => {
-        const colPos = actualHeaders.indexOf(h);
-        const raw = colPos >= 0 ? rowValues[colPos] : rowValues[idx];
-        obj[h] = raw !== undefined && raw !== null ? String(raw) : '';
-      });
-      rows.push(obj);
-    }
+    const rows = parseSheetValues(sheetName, res.data.values || []);
+    ROW_CACHE.set(sheetName, { ts: Date.now(), data: rows });
     return rows;
   } catch (err) {
     if (err.code === 'CONFIG_MISSING') throw err;
     const wrapped = new Error(`Gagal membaca sheet ${sheetName}: ${err.message}`);
+    wrapped.statusCode = 502;
+    wrapped.code = 'SHEETS_READ_ERROR';
+    throw wrapped;
+  }
+}
+
+/**
+ * Mengambil banyak sheet sekaligus dalam 1 permintaan batchGet (hemat kuota API).
+ */
+export async function getAllRowsBatch(sheetNames) {
+  const now = Date.now();
+  const result = {};
+  const missing = [];
+
+  for (const name of sheetNames) {
+    const cached = ROW_CACHE.get(name);
+    if (cached && now - cached.ts < CACHE_TTL_MS) {
+      result[name] = cached.data;
+    } else {
+      missing.push(name);
+    }
+  }
+
+  if (missing.length === 0) return result;
+
+  const { sheets, spreadsheetId } = getSheetsClient();
+  const ranges = missing.map((name) => {
+    const headers = SHEETS[name];
+    return `${name}!A1:${colIndexToLetter(headers.length - 1)}`;
+  });
+
+  try {
+    const res = await sheets.spreadsheets.values.batchGet({
+      spreadsheetId,
+      ranges,
+      valueRenderOption: 'UNFORMATTED_VALUE',
+    });
+
+    const valueRanges = res.data.valueRanges || [];
+    missing.forEach((name, idx) => {
+      const rows = parseSheetValues(name, valueRanges[idx]?.values || []);
+      ROW_CACHE.set(name, { ts: Date.now(), data: rows });
+      result[name] = rows;
+    });
+    return result;
+  } catch (err) {
+    if (err.code === 'CONFIG_MISSING') throw err;
+    const wrapped = new Error(`Gagal membaca batch sheet: ${err.message}`);
     wrapped.statusCode = 502;
     wrapped.code = 'SHEETS_READ_ERROR';
     throw wrapped;
@@ -141,6 +214,7 @@ export async function appendRow(sheetName, dataObj) {
       insertDataOption: 'INSERT_ROWS',
       requestBody: { values: [rowValues] },
     });
+    invalidateSheetCache(sheetName);
     return dataObj;
   } catch (err) {
     const wrapped = new Error(`Gagal menyimpan ke sheet ${sheetName}: ${err.message}`);
@@ -167,6 +241,7 @@ export async function appendRowsBulk(sheetName, dataObjects) {
     insertDataOption: 'INSERT_ROWS',
     requestBody: { values },
   });
+  invalidateSheetCache(sheetName);
   return values.length;
 }
 
@@ -198,6 +273,7 @@ export async function updateRowById(sheetName, idField, idValue, updates) {
     requestBody: { values: [rowValues] },
   });
 
+  invalidateSheetCache(sheetName);
   return merged;
 }
 
@@ -239,6 +315,7 @@ export async function deleteRowById(sheetName, idField, idValue) {
     },
   });
 
+  invalidateSheetCache(sheetName);
   return target;
 }
 
@@ -263,25 +340,42 @@ export async function ensureSpreadsheetStructure() {
   }
 
   const report = { createdSheets: missingSheets, initializedHeaders: [] };
+  const sheetEntries = Object.entries(SHEETS);
+  const headerRanges = sheetEntries.map(
+    ([sheetName, headers]) => `${sheetName}!A1:${colIndexToLetter(headers.length - 1)}1`
+  );
 
-  for (const [sheetName, headers] of Object.entries(SHEETS)) {
-    const lastCol = colIndexToLetter(headers.length - 1);
-    const res = await sheets.spreadsheets.values.get({
-      spreadsheetId,
-      range: `${sheetName}!A1:${lastCol}1`,
-    });
-    const firstRow = (res.data.values && res.data.values[0]) || [];
+  // Gunakan 1 kali batchGet untuk membaca seluruh header sekaligus (hemat kuota API)
+  const headerBatch = await sheets.spreadsheets.values.batchGet({
+    spreadsheetId,
+    ranges: headerRanges,
+  });
+
+  const valueRanges = headerBatch.data.valueRanges || [];
+  const headerUpdates = [];
+
+  sheetEntries.forEach(([sheetName, headers], idx) => {
+    const firstRow = (valueRanges[idx]?.values && valueRanges[idx].values[0]) || [];
     const needsHeaderUpdate =
       firstRow.length === 0 || headers.some((h) => !firstRow.includes(h));
     if (needsHeaderUpdate) {
-      await sheets.spreadsheets.values.update({
-        spreadsheetId,
-        range: `${sheetName}!A1:${lastCol}1`,
-        valueInputOption: 'USER_ENTERED',
-        requestBody: { values: [headers] },
+      headerUpdates.push({
+        range: `${sheetName}!A1:${colIndexToLetter(headers.length - 1)}1`,
+        values: [headers],
       });
       report.initializedHeaders.push(sheetName);
     }
+  });
+
+  if (headerUpdates.length > 0) {
+    await sheets.spreadsheets.values.batchUpdate({
+      spreadsheetId,
+      requestBody: {
+        valueInputOption: 'USER_ENTERED',
+        data: headerUpdates,
+      },
+    });
+    invalidateSheetCache();
   }
 
   // Seed Referensi_Pilihan jika masih kosong
