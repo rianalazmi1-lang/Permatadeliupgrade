@@ -87,7 +87,22 @@ export default async function handler(req, res) {
       ]);
 
       if (sheet === 'Data_Keluarga') {
-        const allowed = rows.filter((r) => isRecordAllowedForUser(r, user));
+        const singleId = sanitizeStr(req.query?.id);
+        const includeRaw = req.query?.includeNik === '1' && Boolean(singleId);
+        const allowed = rows
+          .filter((r) => isRecordAllowedForUser(r, user))
+          .map((r) => {
+            const copy = {
+              ...r,
+              No_KK_Masked: maskNik(r.No_KK),
+              NIK_KK_Masked: maskNik(r.NIK_Kepala_Keluarga),
+            };
+            if (!includeRaw || r.ID_Keluarga !== singleId) {
+              delete copy.No_KK;
+              delete copy.NIK_Kepala_Keluarga;
+            }
+            return copy;
+          });
         return res.status(200).json({ ok: true, data: allowed, total: allowed.length });
       }
 

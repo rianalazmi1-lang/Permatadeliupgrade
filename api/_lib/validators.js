@@ -27,6 +27,8 @@ export function validateKeluargaInput(payload, existingRows = [], editingId = nu
   const errors = [];
   const tgl = sanitizeStr(payload.Tanggal_Pengumpulan_Data);
   const namaKK = sanitizeStr(payload.Nama_Kepala_Keluarga);
+  const noKK = sanitizeStr(payload.No_KK);
+  const nikKK = sanitizeStr(payload.NIK_Kepala_Keluarga);
   const alamat = sanitizeStr(payload.Alamat);
   const kec = sanitizeStr(payload.Kecamatan);
   const pkm = sanitizeStr(payload.Puskesmas);
@@ -34,10 +36,36 @@ export function validateKeluargaInput(payload, existingRows = [], editingId = nu
 
   if (!tgl) errors.push('Tanggal pengumpulan data wajib diisi.');
   if (!namaKK) errors.push('Nama Kepala Keluarga wajib diisi.');
+  if (noKK && !/^\d{16}$/.test(noKK)) errors.push('No. KK harus terdiri dari tepat 16 digit angka.');
+  if (nikKK && !/^\d{16}$/.test(nikKK)) errors.push('NIK Kepala Keluarga harus terdiri dari tepat 16 digit angka.');
   if (!alamat) errors.push('Alamat wajib diisi.');
   if (!kec) errors.push('Kecamatan wajib dipilih.');
   if (!pkm) errors.push('Puskesmas wajib dipilih.');
   if (!desa) errors.push('Desa / Kelurahan wajib dipilih.');
+
+  // Pencegahan data keluarga ganda berdasarkan No. KK
+  if (noKK) {
+    const dupKK = existingRows.find(
+      (r) => r.ID_Keluarga !== editingId && sanitizeStr(r.No_KK) === noKK
+    );
+    if (dupKK) {
+      errors.push(
+        `No. KK sudah terdaftar pada keluarga "${dupKK.Nama_Kepala_Keluarga}" (${dupKK.ID_Keluarga}).`
+      );
+    }
+  }
+
+  // Pencegahan data keluarga ganda berdasarkan NIK Kepala Keluarga
+  if (nikKK) {
+    const dupNikKK = existingRows.find(
+      (r) => r.ID_Keluarga !== editingId && sanitizeStr(r.NIK_Kepala_Keluarga) === nikKK
+    );
+    if (dupNikKK) {
+      errors.push(
+        `NIK Kepala Keluarga sudah terdaftar pada keluarga "${dupNikKK.Nama_Kepala_Keluarga}" (${dupNikKK.ID_Keluarga}).`
+      );
+    }
+  }
 
   // Pencegahan data keluarga ganda (Nama Kepala Keluarga + Desa + Alamat yang sama)
   if (namaKK && desa && alamat) {

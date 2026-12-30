@@ -487,16 +487,17 @@ async function openCrudForm(sheetName, existingRow = null) {
   const cfg = MODULE_CONFIG[sheetName];
   let record = existingRow ? { ...existingRow } : {};
 
-  // Jika mengedit Data_Anggota, ambil NIK asli secara khusus untuk form edit
-  if (existingRow && sheetName === 'Data_Anggota') {
+  // Jika mengedit Data_Keluarga atau Data_Anggota, ambil No_KK/NIK asli secara khusus untuk form edit
+  if (existingRow && (sheetName === 'Data_Anggota' || sheetName === 'Data_Keluarga')) {
+    const idVal = existingRow[cfg.idField];
     try {
       const res = await apiFetch(
-        `/api/data?sheet=Data_Anggota&id=${encodeURIComponent(existingRow.ID_Anggota)}&includeNik=1`
+        `/api/data?sheet=${encodeURIComponent(sheetName)}&id=${encodeURIComponent(idVal)}&includeNik=1`
       );
-      const found = (res.data || []).find((x) => x.ID_Anggota === existingRow.ID_Anggota);
+      const found = (res.data || []).find((x) => x[cfg.idField] === idVal);
       if (found) record = found;
     } catch {
-      // Abaikan jika gagal mengambil NIK asli
+      // Abaikan jika gagal mengambil NIK/No_KK asli
     }
   }
 

@@ -51,6 +51,8 @@ export const SHEETS = {
     'Posyandu_Prima',
     'Posyandu',
     'Nama_Kepala_Keluarga',
+    'No_KK',
+    'NIK_Kepala_Keluarga',
     'Jumlah_Anggota_Total',
     'Jumlah_Lansia',
     'Jumlah_Usia_Produktif',
