@@ -133,7 +133,7 @@ export async function getAllRows(sheetName, forceRefresh = false) {
     const res = await sheets.spreadsheets.values.get({
       spreadsheetId,
       range,
-      valueRenderOption: 'UNFORMATTED_VALUE',
+      valueRenderOption: 'FORMATTED_VALUE',
     });
 
     const rows = parseSheetValues(sheetName, res.data.values || []);
@@ -177,7 +177,7 @@ export async function getAllRowsBatch(sheetNames) {
     const res = await sheets.spreadsheets.values.batchGet({
       spreadsheetId,
       ranges,
-      valueRenderOption: 'UNFORMATTED_VALUE',
+      valueRenderOption: 'FORMATTED_VALUE',
     });
 
     const valueRanges = res.data.valueRanges || [];

@@ -31,6 +31,15 @@ const MODULE_ID_FIELD = {
   Referensi_Pilihan: 'ID_Pilihan',
 };
 
+const SASARAN_PREFIX_BY_SHEET = {
+  Data_Ibu_Hamil: '1',
+  Data_Ibu_Bersalin_Nifas: '2',
+  Data_Bayi_Balita: '3',
+  Data_Remaja: '4',
+  Data_Produktif: '5',
+  Data_Lansia: '6',
+};
+
 async function syncKeluargaCounts(idKeluarga, actorEmail) {
   if (!idKeluarga) return;
   const [kelRows, angRows] = await Promise.all([
@@ -145,6 +154,33 @@ export default async function handler(req, res) {
           }
           return enriched;
         });
+
+      // Tampilkan juga anggota keluarga yang masuk kelompok sasaran modul ini meski belum diisi checklist pemantauan
+      const sasaranPrefix = SASARAN_PREFIX_BY_SHEET[sheet];
+      if (sasaranPrefix && anggotaRows) {
+        const monitoredAnggotaIds = new Set(filtered.map((r) => r.ID_Anggota).filter(Boolean));
+        for (const ang of anggotaRows) {
+          if (!allowedKeluargaMap.has(ang.ID_Keluarga)) continue;
+          if (!String(ang.Kelompok_Sasaran || '').startsWith(sasaranPrefix)) continue;
+          if (monitoredAnggotaIds.has(ang.ID_Anggota)) continue;
+
+          const kel = allowedKeluargaMap.get(ang.ID_Keluarga);
+          filtered.push({
+            [idField]: '',
+            ID_Keluarga: ang.ID_Keluarga,
+            ID_Anggota: ang.ID_Anggota,
+            Kunjungan_Ke: 'Belum Dipantau',
+            Tanggal_Kunjungan: '-',
+            _isVirtualSasaran: true,
+            _Nama_Kepala_Keluarga: kel?.Nama_Kepala_Keluarga || '',
+            _Kecamatan: kel?.Kecamatan || '',
+            _Puskesmas: kel?.Puskesmas || '',
+            _Desa_Kelurahan: kel?.Desa_Kelurahan || '',
+            _Posyandu: kel?.Posyandu || '',
+            _Nama_Anggota: ang.Nama_Lengkap || '',
+          });
+        }
+      }
 
       return res.status(200).json({ ok: true, data: filtered, total: filtered.length });
     }

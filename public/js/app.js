@@ -421,13 +421,28 @@ async function renderCrudModule(sheetName) {
         return `<tr>
           ${cells}
           <td>
-            <button class="btn btn-outline btn-sm btn-edit" data-id="${esc(idVal)}">Ubah</button>
-            <button class="btn btn-danger btn-sm btn-del" data-id="${esc(idVal)}">Hapus</button>
+            ${
+              r._isVirtualSasaran
+                ? `<button class="btn btn-sm btn-isi-sasaran" data-kel="${esc(r.ID_Keluarga)}" data-ang="${esc(
+                    r.ID_Anggota
+                  )}">Isi Pemantauan</button>`
+                : `<button class="btn btn-outline btn-sm btn-edit" data-id="${esc(idVal)}">Ubah</button>
+                   <button class="btn btn-danger btn-sm btn-del" data-id="${esc(idVal)}">Hapus</button>`
+            }
           </td>
         </tr>`;
       })
       .join('');
 
+    tbody.querySelectorAll('.btn-isi-sasaran').forEach((b) =>
+      b.addEventListener('click', () =>
+        openCrudForm(sheetName, {
+          ID_Keluarga: b.dataset.kel,
+          ID_Anggota: b.dataset.ang,
+          _isPrefillNew: true,
+        })
+      )
+    );
     tbody.querySelectorAll('.btn-edit').forEach((b) =>
       b.addEventListener('click', () => openCrudForm(sheetName, rows.find((x) => x[cfg.idField] === b.dataset.id)))
     );
@@ -485,10 +500,11 @@ async function handleDelete(sheetName, idField, idVal, onDone) {
 
 async function openCrudForm(sheetName, existingRow = null) {
   const cfg = MODULE_CONFIG[sheetName];
+  const isEditing = Boolean(existingRow && !existingRow._isPrefillNew);
   let record = existingRow ? { ...existingRow } : {};
 
   // Jika mengedit Data_Keluarga atau Data_Anggota, ambil No_KK/NIK asli secara khusus untuk form edit
-  if (existingRow && (sheetName === 'Data_Anggota' || sheetName === 'Data_Keluarga')) {
+  if (isEditing && (sheetName === 'Data_Anggota' || sheetName === 'Data_Keluarga')) {
     const idVal = existingRow[cfg.idField];
     try {
       const res = await apiFetch(
@@ -590,7 +606,7 @@ async function openCrudForm(sheetName, existingRow = null) {
     .join('');
 
   openModal(
-    existingRow ? `Ubah ${cfg.title} (${record[cfg.idField]})` : `Tambah ${cfg.title}`,
+    isEditing ? `Ubah ${cfg.title} (${record[cfg.idField]})` : `Tambah ${cfg.title}`,
     `<form id="crud-modal-form" class="form-grid">
       ${formHtml}
       <div class="form-actions">
@@ -646,7 +662,7 @@ async function openCrudForm(sheetName, existingRow = null) {
     e.preventDefault();
     const fd = new FormData(form);
     const data = Object.fromEntries(fd.entries());
-    if (existingRow) {
+    if (isEditing) {
       data[cfg.idField] = record[cfg.idField];
     }
 
@@ -664,7 +680,7 @@ async function openCrudForm(sheetName, existingRow = null) {
 
     try {
       await apiFetch('/api/data', {
-        method: existingRow ? 'PUT' : 'POST',
+        method: isEditing ? 'PUT' : 'POST',
         body: JSON.stringify({ sheet: sheetName, data }),
       });
       closeModal();
